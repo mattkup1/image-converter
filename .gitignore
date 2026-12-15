@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.app
+*.zip
+build/dist/
+build/.pyi/
+build/icon.iconset/
+build/preview.png
