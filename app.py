@@ -29,7 +29,7 @@ except Exception:
     pass
 Image.MAX_IMAGE_PIXELS = 500_000_000
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 PORT = 47821
 TOKEN = secrets.token_urlsafe(18)  # every API call must present this (see Handler._authorized)
 

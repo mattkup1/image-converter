@@ -31,15 +31,17 @@ Hidden under **Advanced** so the main screen stays simple:
 
 ## Install
 
-Download `ImageConverter-*-macos-arm64.zip` from the [latest release](../../releases/latest), unzip it and drag **Image Converter** to Applications.
+1. Download `ImageConverter-*-macos-arm64.dmg` from the [latest release](../../releases/latest) and open it.
+2. Drag **Image Converter** onto the **Applications** folder.
+3. Open it from Applications.
 
-The app is not signed with an Apple developer certificate, so the first time macOS may say it can't verify it. Right-click the app, choose **Open**, then **Open** again. Or run:
+The app is not signed with an Apple developer certificate, so the first time macOS says it can't verify it. Click **Done**, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. On macOS 14 and earlier you can instead right-click the app and choose **Open**. Or run this once in Terminal:
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Image Converter.app"
 ```
 
-Requires macOS 11 or later on an Apple silicon Mac.
+Requires macOS 11 or later on an Apple silicon Mac (M1 or newer).
 
 ## Build from source
 
@@ -51,6 +53,7 @@ cd image-converter
 build/make_app.sh                 # developer build on your Desktop (runs from this folder)
 build/make_app.sh --standalone    # self-contained app, as used for releases
 build/make_app.sh --out ~/Apps    # choose where the app is placed
+build/make_dmg.sh                 # disk image for sharing (build/release/)
 ```
 
 You can also run only the engine with `python app.py` (after `pip install -r requirements.txt`). It opens the interface in Chrome.

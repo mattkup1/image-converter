@@ -9,3 +9,4 @@ build/.pyi/
 build/icon.iconset/
 build/preview.png
 docs/
+build/release/
