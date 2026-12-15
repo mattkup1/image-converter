@@ -1,6 +1,7 @@
 import Cocoa
 import WebKit
 import UserNotifications
+import UniformTypeIdentifiers
 
 let port = 47821
 let url = URL(string: "http://127.0.0.1:\(port)/")!
@@ -159,7 +160,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
 
     // MARK: finished-batch feedback (only when the window is in the background)
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any], body["type"] as? String == "finished" else { return }
+        guard let body = message.body as? [String: Any] else { return }
+        if body["type"] as? String == "pick" { runPicker(); return }
+        guard body["type"] as? String == "finished" else { return }
         let ok = body["ok"] as? Int ?? 0, failed = body["failed"] as? Int ?? 0
         guard !NSApp.isActive, ok + failed > 0 else { return }
         NSApp.dockTile.badgeLabel = failed > 0 ? "!" : String(ok)
@@ -186,8 +189,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     func applicationWillTerminate(_ n: Notification) { server?.terminate() }
 
     // MARK: menus
-    @objc func chooseImages(_ s: Any?) { js("window.chooseFiles()") }
-    @objc func chooseFolder(_ s: Any?) { js("window.chooseFolder()") }
+    @objc func chooseImages(_ s: Any?) { runPicker() }
+
+    /// One panel for images and folders of images.
+    func runPicker() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.image]
+        panel.message = "Choose images or folders of images"
+        panel.prompt = "Add"
+        panel.beginSheetModal(for: window) { r in
+            if r == .OK { self.sendPaths(panel.urls.map { $0.path }) }
+        }
+    }
 
     func buildMenu() {
         let main = NSMenu()
@@ -208,8 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
 
         let fileItem = NSMenuItem(); main.addItem(fileItem)
         let file = NSMenu(title: "File"); fileItem.submenu = file
-        file.addItem(item("Choose Images…", #selector(chooseImages(_:)), "o", .command, target: self))
-        file.addItem(item("Choose Folder…", #selector(chooseFolder(_:)), "o", [.command, .shift], target: self))
+        file.addItem(item("Choose Images or Folders…", #selector(chooseImages(_:)), "o", .command, target: self))
         file.addItem(.separator())
         file.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
 

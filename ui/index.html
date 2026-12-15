@@ -194,14 +194,14 @@
       </div>
       <p class="hint">Drop photos or folders anywhere in this window. <b>HEIC, JPG, PNG, WebP, GIF, TIFF, BMP, AVIF</b> and more convert on your Mac. Nothing is uploaded.</p>
       <div class="actions">
-        <button class="browse" id="browse" type="button">Choose images</button>
-        <button class="link" id="browseFolder" type="button">Choose a folder</button>
+        <button class="browse" id="browse" type="button">Choose images or folders</button>
       </div>
     </div>
     <div class="queue" id="queue" aria-label="Images"></div>
     <div class="foot" id="foot">
       <div class="progress" id="progress" hidden><i></i></div>
       <div class="summary" id="summary"></div>
+      <button type="button" id="addMore">Add more</button>
       <button type="button" id="clear">Clear</button>
       <button type="button" id="cancel" hidden>Stop</button>
       <button type="button" id="showAll" hidden>Show in Finder</button>
@@ -346,6 +346,7 @@ const shortPath = p => state.home && p.startsWith(state.home) ? "~" + p.slice(st
 const extOf = f => { const m = f.name.match(/\.([^.]+)$/); return m ? m[1].toLowerCase() : (f.type.split("/")[1] || "?").toLowerCase(); };
 const stemOf = n => n.replace(/\.[^.]+$/, "");
 const curFmt = () => state.formats.find(x => x.key === state.target);
+const targetExt = () => state.formats.length ? curFmt().label.toLowerCase() : "";
 const ctl = id => document.getElementById(id);
 
 async function api(path, body) {
@@ -479,6 +480,7 @@ function setTarget(key, quiet) {
   to.innerHTML = dotted(f.label.toUpperCase());
   if (!quiet) { to.classList.remove("tick"); void to.offsetWidth; to.classList.add("tick"); }
   ctl("fmtHint").textContent = f.hint;
+  document.querySelectorAll(".nameline .ext").forEach(e => e.textContent = "." + targetExt());
   updateOptions(); renderFoot();
 }
 
@@ -494,10 +496,13 @@ window.addPaths = async paths => {
   const r = await api("/api/expand", { paths });
   addItems(r.items.map(i => ({ path: i.path, name: i.name, ext: i.ext, size: i.size })), r.skipped);
 };
-window.chooseFiles = async () => { const r = await api("/api/pick", { kind: "files" }); window.addPaths(r.paths); };
-window.chooseFolder = async () => { const r = await api("/api/pick", { kind: "folder" }); window.addPaths(r.paths); };
+// In the Mac app one native panel picks files and folders. In a plain browser fall back to two dialogs.
+window.chooseFiles = async () => {
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native) { native({ type: "pick" }); return; }
+  const r = await api("/api/pick", { kind: "files" }); window.addPaths(r.paths);
+};
 $("#browse").onclick = () => window.chooseFiles();
-$("#browseFolder").onclick = () => window.chooseFolder();
+$("#addMore").onclick = () => window.chooseFiles();
 
 // Fallback for a plain browser (the Mac app handles drops natively and passes real paths).
 ["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); setDragOver(true); }));
@@ -569,7 +574,7 @@ function paintRow(it) {
       const inp = nl.querySelector(".rename");
       inp.value = it.rename;
       inp.oninput = () => { it.rename = inp.value; it.renamed = true; };
-      nl.querySelector(".ext").textContent = "." + it.ext;
+      nl.querySelector(".ext").textContent = "." + targetExt();
     }
     nl.querySelector(".rename").disabled = it.state === "busy";
     if (!el.querySelector(".thumb img")) setThumb(it, it.path ? thumbUrl(it.path, 104) : null);
@@ -623,6 +628,7 @@ function renderFoot() {
   $("#progress").hidden = !converting;
   $("#cancel").hidden = !converting || state.cancel;
   $("#clear").disabled = converting;
+  $("#addMore").disabled = converting;
   again.disabled = converting;
   sum.className = "summary";
   if (phase === "ready") {
