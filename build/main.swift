@@ -161,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     // MARK: finished-batch feedback (only when the window is in the background)
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
-        if body["type"] as? String == "pick" { runPicker(); return }
+        if body["type"] as? String == "pick" { runPicker(folder: body["kind"] as? String == "folder"); return }
         guard body["type"] as? String == "finished" else { return }
         let ok = body["ok"] as? Int ?? 0, failed = body["failed"] as? Int ?? 0
         guard !NSApp.isActive, ok + failed > 0 else { return }
@@ -189,17 +189,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     func applicationWillTerminate(_ n: Notification) { server?.terminate() }
 
     // MARK: menus
-    @objc func chooseImages(_ s: Any?) { runPicker() }
+    @objc func chooseImages(_ s: Any?) { runPicker(folder: false) }
+    @objc func chooseFolder(_ s: Any?) { runPicker(folder: true) }
 
-    /// One panel for images and folders of images.
-    func runPicker() {
+    /// Separate panels: images only, or folders only (so a folder can always be selected).
+    func runPicker(folder: Bool) {
         let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.image]
-        panel.message = "Choose images or folders of images"
         panel.prompt = "Add"
+        if folder {
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.message = "Choose a folder of images"
+        } else {
+            panel.canChooseFiles = true
+            panel.canChooseDirectories = false
+            panel.allowedContentTypes = [.image]
+            panel.message = "Choose images"
+        }
         panel.beginSheetModal(for: window) { r in
             if r == .OK { self.sendPaths(panel.urls.map { $0.path }) }
         }
@@ -224,7 +231,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
 
         let fileItem = NSMenuItem(); main.addItem(fileItem)
         let file = NSMenu(title: "File"); fileItem.submenu = file
-        file.addItem(item("Choose Images or Folders…", #selector(chooseImages(_:)), "o", .command, target: self))
+        file.addItem(item("Choose Images…", #selector(chooseImages(_:)), "o", .command, target: self))
+        file.addItem(item("Choose Folder…", #selector(chooseFolder(_:)), "o", [.command, .shift], target: self))
         file.addItem(.separator())
         file.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
 

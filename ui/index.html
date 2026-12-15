@@ -194,14 +194,16 @@
       </div>
       <p class="hint">Drop photos or folders anywhere in this window. <b>HEIC, JPG, PNG, WebP, GIF, TIFF, BMP, AVIF</b> and more convert on your Mac. Nothing is uploaded.</p>
       <div class="actions">
-        <button class="browse" id="browse" type="button">Choose images or folders</button>
+        <button class="browse" id="browse" type="button">Choose images</button>
+        <button class="link" id="browseFolder" type="button">Choose a folder</button>
       </div>
     </div>
     <div class="queue" id="queue" aria-label="Images"></div>
     <div class="foot" id="foot">
       <div class="progress" id="progress" hidden><i></i></div>
       <div class="summary" id="summary"></div>
-      <button type="button" id="addMore">Add more</button>
+      <button type="button" id="addFiles">Add images</button>
+      <button type="button" id="addFolder">Add folder</button>
       <button type="button" id="clear">Clear</button>
       <button type="button" id="cancel" hidden>Stop</button>
       <button type="button" id="showAll" hidden>Show in Finder</button>
@@ -496,13 +498,16 @@ window.addPaths = async paths => {
   const r = await api("/api/expand", { paths });
   addItems(r.items.map(i => ({ path: i.path, name: i.name, ext: i.ext, size: i.size })), r.skipped);
 };
-// In the Mac app one native panel picks files and folders. In a plain browser fall back to two dialogs.
-window.chooseFiles = async () => {
-  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native) { native({ type: "pick" }); return; }
-  const r = await api("/api/pick", { kind: "files" }); window.addPaths(r.paths);
-};
-$("#browse").onclick = () => window.chooseFiles();
-$("#addMore").onclick = () => window.chooseFiles();
+// In the Mac app native panels do the picking (one for images, one for folders).
+const hasNative = () => !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native);
+async function pick(kind) {
+  if (hasNative()) { native({ type: "pick", kind }); return; }
+  const r = await api("/api/pick", { kind }); window.addPaths(r.paths);
+}
+window.chooseFiles = () => pick("files");
+window.chooseFolder = () => pick("folder");
+$("#browse").onclick = $("#addFiles").onclick = () => pick("files");
+$("#browseFolder").onclick = $("#addFolder").onclick = () => pick("folder");
 
 // Fallback for a plain browser (the Mac app handles drops natively and passes real paths).
 ["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); setDragOver(true); }));
@@ -628,7 +633,8 @@ function renderFoot() {
   $("#progress").hidden = !converting;
   $("#cancel").hidden = !converting || state.cancel;
   $("#clear").disabled = converting;
-  $("#addMore").disabled = converting;
+  $("#addFiles").disabled = converting;
+  $("#addFolder").disabled = converting;
   again.disabled = converting;
   sum.className = "summary";
   if (phase === "ready") {
