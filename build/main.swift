@@ -108,9 +108,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         web.onDrop = { [weak self] paths in self?.sendPaths(paths) }
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 820),
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
         window.title = "Image Converter"
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isMovableByWindowBackground = true
         window.minSize = NSSize(width: 900, height: 640)
         window.backgroundColor = NSColor(name: nil) { ap in
             ap.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
